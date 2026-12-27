@@ -1,0 +1,18 @@
+.runtime/
+.checks/
+exports/
+models/*.pt
+models/*.part
+vendor/
+.venv/
+.env
+.env.*
+node_modules/
+__pycache__/
+.DS_Store
+*.pyc
+*.zip
+*.npy
+*.npz
+# The demo uses the embedded copy in pollinators.js.
+samples/pollinators.png

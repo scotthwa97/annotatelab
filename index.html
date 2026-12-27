@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'">
+<title>AnnotateLab · Image annotation</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="icons.js"></script>
+<script defer src="samples/pollinators.js"></script>
+<script defer src="samples/seed.js"></script>
+<script defer src="sam.js"></script>
+<script defer src="formats.js"></script>
+<script defer src="points.js"></script>
+<script defer src="library.js"></script>
+<script defer src="restore.js"></script>
+<script defer src="editor.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="brand"><svg class="mark" viewBox="0 0 36 36" aria-hidden="true"><path d="M7 7 25 4 32 22 16 31 4 21Z"/><circle cx="7" cy="7" r="3"/><circle cx="25" cy="4" r="3"/><circle cx="32" cy="22" r="3"/><circle cx="16" cy="31" r="3"/><circle cx="4" cy="21" r="3"/></svg><span>Annotate<em>Lab</em></span></div>
+  <button id="projects" aria-label="Switch project" title="Saved projects"><i data-icon="folder"></i><span id="title">Pollinators</span><i data-icon="down"></i></button>
+  <div class="spacer"></div>
+  <span id="saveState" role="status"><i data-icon="check"></i><span>Opening…</span></span>
+  <button class="icon" id="help" title="Help and keyboard shortcuts" aria-label="Help and keyboard shortcuts"><i data-icon="help"></i></button>
+  <button class="solid" id="export"><i data-icon="download"></i>Export</button>
+
+</header>
+<main>
+ <div class="stage">
+  <nav id="tools" aria-label="Annotation tools">
+    <button data-tool="include" aria-pressed="true" title="Include point (I)"><i data-icon="include"></i><span>Include</span></button>
+    <button data-tool="exclude" aria-pressed="false" title="Exclude point (X)"><i data-icon="exclude"></i><span>Exclude</span></button>
+    <button data-tool="box" title="Draw box (B)" aria-label="Box"><i data-icon="box"></i><span>Box</span></button>
+    <div class="divider"></div>
+    <button data-tool="brush" title="Paint pixels (P)" aria-label="Brush"><i data-icon="brush"></i><span>Brush</span></button>
+    <button data-tool="erase" title="Erase pixels (E)" aria-label="Eraser"><i data-icon="erase"></i><span>Erase</span></button>
+    <button data-tool="pan" title="Pan (H or hold Space)" aria-label="Pan"><i data-icon="pan"></i><span>Pan</span></button>
+    <div class="spacer"></div>
+    <button id="undo" class="icon" title="Undo (⌘Z)" aria-label="Undo" disabled><i data-icon="undo"></i><span>Undo</span></button>
+    <button id="redo" class="icon" title="Redo (⌘⇧Z)" aria-label="Redo" disabled><i data-icon="redo"></i><span>Redo</span></button>
+  </nav>
+  <section class="work">
+   <div class="viewbar">
+    <div id="caption"><span id="filename"></span><span id="dimensions"></span></div>
+
+    <div class="spacer"></div>
+    <div id="zoom"><button id="minus" aria-label="Zoom out" title="Zoom out"><i data-icon="minus"></i></button><button id="zoomLevel" title="Reset zoom">100%</button><button id="plus" aria-label="Zoom in" title="Zoom in"><i data-icon="plus"></i></button><b></b><button id="fit" title="Fit to view (0)" aria-label="Fit to view"><i data-icon="fit"></i></button></div>
+
+   </div>
+   <div class="board" id="board">
+    <canvas id="canvas" aria-label="Annotation canvas. Click an object to place a foreground point."></canvas>
+
+    <div id="brushSettings" hidden><label for="size">Radius</label><input type="range" min="1" max="60" id="size" value="9"><output id="sizeValue">9 px</output></div>
+    <div id="busy" hidden role="status"><i class="spinner"></i><span>Finding object…</span></div>
+
+    <span id="xy"></span>
+   </div>
+   <footer><button id="previous" class="icon" aria-label="Previous image" title="Previous image (left arrow)"><i data-icon="left"></i></button><span id="position"></span><button id="next" class="icon" aria-label="Next image" title="Next image (right arrow)"><i data-icon="right"></i></button><div class="spacer"></div><div class="engine"><i></i>SAM 2.1 <span>Hiera Large</span></div><div class="spacer"></div><button id="skip">Skip</button><button id="finish" class="solid"><i data-icon="check"></i><span>Save &amp; next</span></button></footer>
+  </section>
+  <aside class="library">
+    <div class="film-info">
+      <div class="section-title"><h2>Images <span class="counter" id="imageCount"></span></h2></div>
+      <div class="search"><i data-icon="search"></i><input id="search" aria-label="Find an image" type="search" placeholder="Find image…"></div>
+
+    </div>
+    <div id="imageList"></div>
+    <button id="import" title="Import images or a folder" aria-label="Import images or a folder"><i data-icon="import"></i><span>Import</span></button>
+  </aside>
+ </div>
+ <aside class="inspector">
+  <div class="section-title"><h2>Objects <span class="counter" id="objectCount"></span></h2><button class="icon" id="add" title="Add object (N)" aria-label="Add object"><i data-icon="plus"></i>Add</button></div>
+  <div id="objects"></div>
+  <section id="properties">
+   <div class="label-line"><label for="label">Class label</label><button id="remove" class="icon" title="Delete object" aria-label="Delete object"><i data-icon="trash"></i></button></div>
+   <div class="label-field"><input type="color" id="color" value="#26e2c4" title="Change mask color" aria-label="Mask color"><input id="label" list="classes" maxlength="60" placeholder="Object"><datalist id="classes"></datalist></div>
+   <div class="slider-line"><label for="opacity">Mask opacity</label><output id="opacityValue">18%</output></div>
+   <input type="range" id="opacity" min="0" max="90" value="18">
+   <label class="toggle"><input id="markers" type="checkbox" checked><span></span>Show prompts</label>
+   <div class="draftActions" hidden id="draftActions"><button id="cancel" class="outline">Cancel</button><button id="save" class="solid">Save object</button></div>
+  </section>
+  <section class="metrics">
+   <h3>Measurements</h3>
+   <dl id="stats"></dl>
+  </section>
+
+  <div class="hint"><i data-icon="help"></i><p id="hint">Click inside an object to segment it.</p></div>
+  <div class="progress-box"><div><span>Progress</span><b id="progressLabel"></b></div><progress id="progress" value="0" max="4"></progress><small id="progressNote"></small></div>
+
+ </aside>
+</main>
+<div id="toast" hidden role="status"></div>
+<dialog id="modal" aria-labelledby="modalTitle">
+ <div class="section-title"><h2 id="modalTitle"></h2><button id="close" aria-label="Close" class="icon"><i data-icon="close"></i></button></div>
+ <div id="modalBody"></div>
+</dialog>
+<input type="file" id="files" accept=".jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff" multiple hidden>
+<input type="file" id="folder" webkitdirectory multiple hidden>
+<input type="file" id="archive" accept=".zip" hidden>
+<input type="file" id="xml" accept=".xml" hidden>
+</body></html>
